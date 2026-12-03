@@ -1,0 +1,12 @@
+README.md
+pyproject.toml
+dustoff/__init__.py
+dustoff/__main__.py
+dustoff/cli.py
+dustoff/skills.py
+dustoff.egg-info/PKG-INFO
+dustoff.egg-info/SOURCES.txt
+dustoff.egg-info/dependency_links.txt
+dustoff.egg-info/entry_points.txt
+dustoff.egg-info/top_level.txt
+tests/test_cli.py
