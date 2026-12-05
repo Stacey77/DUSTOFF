@@ -5,6 +5,15 @@ type BeforeInstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
 }
 
+const DISMISS_KEY = 'civicstack-install-dismissed'
+
+function safeGet(key: string): string | null {
+  try { return localStorage.getItem(key) } catch { return null }
+}
+function safeSet(key: string, value: string): void {
+  try { localStorage.setItem(key, value) } catch {}
+}
+
 export default function PwaRegister() {
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null)
   const [showBanner, setShowBanner] = useState(false)
@@ -30,11 +39,19 @@ export default function PwaRegister() {
       } catch {}
     }
     register()
+
+    let reloaded = false
+    const onController = () => {
+      if (reloaded) return
+      reloaded = true
+      window.location.reload()
+    }
+    navigator.serviceWorker.addEventListener('controllerchange', onController)
+    return () => navigator.serviceWorker.removeEventListener('controllerchange', onController)
   }, [])
 
   useEffect(() => {
-    const dismissed = typeof window !== 'undefined' && localStorage.getItem('civicstack-install-dismissed')
-    if (dismissed) return
+    if (safeGet(DISMISS_KEY)) return
 
     const handler = (e: Event) => {
       e.preventDefault()
@@ -59,22 +76,23 @@ export default function PwaRegister() {
     if (!installPrompt) return
     await installPrompt.prompt()
     const { outcome } = await installPrompt.userChoice
-    if (outcome === 'dismissed') {
-      localStorage.setItem('civicstack-install-dismissed', String(Date.now()))
-    }
+    if (outcome === 'dismissed') safeSet(DISMISS_KEY, String(Date.now()))
     setInstallPrompt(null)
     setShowBanner(false)
   }
 
   const handleDismiss = () => {
     setShowBanner(false)
-    try { localStorage.setItem('civicstack-install-dismissed', String(Date.now())) } catch {}
+    safeSet(DISMISS_KEY, String(Date.now()))
   }
 
   const handleUpdate = () => {
-    if (!updateReady?.waiting) return
-    updateReady.waiting.postMessage({ type: 'SKIP_WAITING' })
-    window.location.reload()
+    const waiting = updateReady?.waiting
+    if (waiting) {
+      waiting.postMessage({ type: 'SKIP_WAITING' })
+    } else {
+      window.location.reload()
+    }
   }
 
   return (

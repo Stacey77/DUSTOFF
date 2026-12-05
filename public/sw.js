@@ -1,4 +1,4 @@
-const VERSION = 'v1.0.0'
+const VERSION = 'v1.0.1'
 const STATIC_CACHE = `civicstack-static-${VERSION}`
 const RUNTIME_CACHE = `civicstack-runtime-${VERSION}`
 const OFFLINE_URL = '/offline.html'
@@ -14,9 +14,7 @@ const PRECACHE_URLS = [
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(STATIC_CACHE)
-      .then(cache => cache.addAll(PRECACHE_URLS).catch(() => {}))
-      .then(() => self.skipWaiting())
+    caches.open(STATIC_CACHE).then(cache => cache.addAll(PRECACHE_URLS))
   )
 })
 
@@ -29,6 +27,14 @@ self.addEventListener('activate', event => {
   )
 })
 
+async function putIfOk(cacheName, request, response) {
+  if (!response || !response.ok || response.type === 'opaqueredirect') return
+  try {
+    const cache = await caches.open(cacheName)
+    await cache.put(request, response)
+  } catch {}
+}
+
 self.addEventListener('fetch', event => {
   const { request } = event
   if (request.method !== 'GET') return
@@ -37,43 +43,47 @@ self.addEventListener('fetch', event => {
   if (url.pathname.startsWith('/api/')) return
 
   if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then(res => {
-          const copy = res.clone()
-          caches.open(RUNTIME_CACHE).then(c => c.put(request, copy)).catch(() => {})
-          return res
-        })
-        .catch(async () => {
-          const cached = await caches.match(request)
-          return cached || caches.match(OFFLINE_URL) || new Response('Offline', { status: 503 })
-        })
-    )
+    event.respondWith((async () => {
+      try {
+        const fresh = await fetch(request)
+        putIfOk(RUNTIME_CACHE, request, fresh.clone())
+        return fresh
+      } catch {
+        const runtime = await caches.open(RUNTIME_CACHE).then(c => c.match(request))
+        if (runtime) return runtime
+        const staticHit = await caches.open(STATIC_CACHE).then(c => c.match(request))
+        if (staticHit) return staticHit
+        const offline = await caches.match(OFFLINE_URL)
+        return offline || new Response('Offline', { status: 503, statusText: 'Offline' })
+      }
+    })())
     return
   }
 
   if (url.pathname.match(/\.(png|jpg|jpeg|svg|gif|webp|ico|woff2?|ttf|otf|css|js)$/)) {
-    event.respondWith(
-      caches.match(request).then(cached =>
-        cached || fetch(request).then(res => {
-          const copy = res.clone()
-          caches.open(RUNTIME_CACHE).then(c => c.put(request, copy)).catch(() => {})
-          return res
-        }).catch(() => cached)
-      )
-    )
+    event.respondWith((async () => {
+      const cached = await caches.match(request)
+      if (cached) return cached
+      try {
+        const fresh = await fetch(request)
+        putIfOk(RUNTIME_CACHE, request, fresh.clone())
+        return fresh
+      } catch {
+        return cached || Response.error()
+      }
+    })())
     return
   }
 
-  event.respondWith(
-    fetch(request)
-      .then(res => {
-        const copy = res.clone()
-        caches.open(RUNTIME_CACHE).then(c => c.put(request, copy)).catch(() => {})
-        return res
-      })
-      .catch(() => caches.match(request))
-  )
+  event.respondWith((async () => {
+    try {
+      const fresh = await fetch(request)
+      putIfOk(RUNTIME_CACHE, request, fresh.clone())
+      return fresh
+    } catch {
+      return (await caches.match(request)) || Response.error()
+    }
+  })())
 })
 
 self.addEventListener('message', event => {
