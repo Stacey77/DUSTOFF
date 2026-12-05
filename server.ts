@@ -22,6 +22,18 @@ app.all('/api/*', (_req, res) => {
   res.status(404).json({ error: 'Not found' });
 });
 
+app.get('/sw.js', (_req, res, next) => {
+  res.set('Service-Worker-Allowed', '/');
+  res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+  next();
+});
+
+app.get('/manifest.json', (_req, res, next) => {
+  res.set('Content-Type', 'application/manifest+json');
+  res.set('Cache-Control', 'public, max-age=0, must-revalidate');
+  next();
+});
+
 async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
