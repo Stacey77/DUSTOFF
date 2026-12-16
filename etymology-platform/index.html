@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Etymology Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&family=Noto+Sans:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, calm and exact, a reference you return to
+   IDEA a printed etymological dictionary: headword, lineage, verdict stamp
+   PICTURE a lineage diagram for the open word: true ancestry as a solid line of stations, the claimed hidden link as a dashed branch stamped with its verdict
+   COLOUR white paper, ink, ultramarine for true roots, vermilion for folk etymology, ochre for partly true
+   TYPE Spectral for headwords + Inter for text
+   LAYOUT laptop: index column left, lineage + entry right; phone: title, lineage, entry, index */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf2);--mute:light-dark(#5d5a66,#a3a1b3);--line:light-dark(#dedde6,#2b2d42);--panel:light-dark(#f4f4f8,#151729);--real:light-dark(#1d2bd8,#8c96ff);--part:light-dark(#9a6a00,#e3b54a);--folk:light-dark(#c2311a,#ff8a72)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.hw{font-family:Spectral,Georgia,serif;font-weight:600;letter-spacing:-.02em;line-height:1.05;margin:0}
+.band{padding:clamp(24px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{border-bottom:3px solid var(--ink);padding-bottom:18px}
+header .wrap{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px}
+h1{font-size:clamp(34px,5vw,50px)}
+.sub{color:var(--mute);margin:6px 0 0;max-width:62ch}
+.tally{display:flex;gap:18px;flex-wrap:wrap}
+.tally div{font-size:14px;color:var(--mute)}
+.tally b{display:block;font:600 30px/1 Spectral,serif;color:var(--ink)}
+.main{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:32px;padding-top:24px}
+.idx{display:flex;flex-direction:column;gap:10px}
+.idx input,.trace input,.trace textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;width:100%}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.filters button{font:500 14px Inter,sans-serif;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.list button{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;padding:8px 6px;border-bottom:1px solid var(--line);cursor:pointer}
+.list button:hover{background:var(--panel)}
+.list button[aria-current=true]{background:var(--panel);box-shadow:inset 3px 0 0 var(--ink)}
+.list button:focus-visible,.filters button:focus-visible,.btn:focus-visible{outline:2px solid var(--real);outline-offset:2px}
+.list .w{font:600 19px Spectral,serif}
+.list .c{font-size:13px;color:var(--mute);display:block;font-family:Inter,sans-serif;font-weight:400}
+.chip{font-size:13px;font-weight:600;white-space:nowrap;padding:2px 9px;border-radius:12px;border:1.5px solid currentColor}
+.v-real{color:var(--real)}.v-part{color:var(--part)}.v-folk{color:var(--folk)}
+.empty{color:var(--mute);padding:14px 6px}
+.entry{display:flex;flex-direction:column;gap:18px}
+.ehead{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px}
+.hw{font-size:clamp(36px,5vw,52px)}
+.claim{font:italic 18px/1.4 Spectral,serif;color:var(--mute);margin:0}
+.fig{position:relative;min-height:330px;background:var(--panel);border-radius:8px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.cols h3{font-size:20px;margin-bottom:6px}
+.cols p{margin:0;max-width:68ch}
+.trace{border-top:3px solid var(--ink);margin-top:12px}
+.trace .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 40px}
+.trace h2{font-size:clamp(28px,3.5vw,38px)}
+.trace p{color:var(--mute);margin:8px 0 0}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row input{flex:1 1 200px}
+.btn{font:600 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:6px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.status{font-size:14px;color:var(--mute);min-height:1.4em;margin-top:8px}
+label{font-size:14px;font-weight:500;display:block;margin-bottom:4px}
+.manual{margin-top:14px}
+.manual summary{cursor:pointer;font-weight:500;min-height:32px}
+.mgrid{display:grid;gap:10px;margin-top:10px}
+.trace select{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;min-height:44px}
+.ling{border-top:1px solid var(--line);padding-top:18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.ling h3{font-size:20px;margin-bottom:8px}
+.snd{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline}
+.snd div{font-size:13px;color:var(--mute)}
+.snd b{display:block;font:500 22px/1.2 'Noto Sans','Gentium Plus',Inter,sans-serif;color:var(--ink);white-space:nowrap}
+.sv{font-size:14px;font-weight:600;margin-top:8px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.tag{font:500 14px Inter,sans-serif;min-height:34px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.tag:hover,.tag[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tag:focus-visible{outline:2px solid var(--real);outline-offset:2px}
+.ling p{margin:0;max-width:68ch}
+.pf{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
+.pf select{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;min-height:40px;flex:1}
+.lx{border-top:3px solid var(--ink)}
+.lx .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px 48px}
+.lx h2{font-size:clamp(28px,3.5vw,38px);margin-bottom:12px}
+.tests{margin:0;padding-left:1.3em}
+.tests li{margin-bottom:14px}
+.tests b{display:block}
+.tests span{color:var(--mute)}
+.gl{width:100%;border-collapse:collapse}
+.gl th,.gl td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.gl th{font-size:14px;color:var(--mute);font-weight:500}
+.gl td:first-child{white-space:nowrap}
+.gl td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.gl button{all:unset;cursor:pointer;font:600 17px Spectral,serif;border-bottom:1px dotted currentColor}
+.gl button:focus-visible{outline:2px solid var(--real)}
+.gl .ex{color:var(--mute);font-size:14px}
+@media(max-width:860px){.lx .wrap,.ling{grid-template-columns:minmax(0,1fr)}}
+[hidden]{display:none!important}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.entry{order:-1}.trace .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cols{grid-template-columns:minmax(0,1fr)}.fig{min-height:300px}}
+@media(prefers-reduced-motion:no-preference){.fig svg .draw{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:dr .7s ease-out forwards}@keyframes dr{to{stroke-dashoffset:0}}}
+</style>
+<script id="data" type="application/json">
+[{"word": "grimoire", "claim": "Grammar and grimoire grew from the same French word.", "verdict": "real", "chain": [["Greek", "grammatikē", "the art of letters"], ["Latin", "grammatica", "study of language and literature"], ["Old French", "gramaire", "learning, including occult learning"], ["French", "grimoire", "book of spells"]], "pun": "grammar", "origin": "Grimoire is an altered form of French grammaire. Because medieval learning was in Latin, “grammar” came to stand for scholarship of every kind, and to the unlettered that included magic.", "note": "Glamour is another branch: a Scots form of “grammar” that meant a magic spell before it meant fashion.", "ipa": "ɡrɪmˈwɑːr", "pipa": "ˈɡræmər", "snd": "diff", "proc": ["borrowing", "semantic-shift", "folk-etymology"], "ling": "A French borrowing whose form shifted irregularly and whose meaning narrowed, from learning in general to occult learning. That is semantic narrowing, the most common way words change meaning."}, {"word": "spell", "claim": "Lining up letters is called spelling because words are spells.", "verdict": "part", "chain": [["Proto-Germanic", "*spellą", "talk, tale"], ["Old English", "spel", "story, speech (gospel = good story)"], ["Old French", "espeller", "to read out letter by letter"], ["English", "spell", "to name letters; later, a charm"]], "pun": "magic spell", "origin": "Both senses go back to a Germanic root meaning talk or story. The verb “to spell” reached English through Old French espeller, from that same root.", "note": "A magic spell first meant “a set of words”. Spelling and casting a spell share the idea of speech, not a hidden code.", "ipa": "spɛl", "pipa": "spɛl", "snd": "same", "proc": ["polysemy", "borrowing", "semantic-shift"], "ling": "One root, two senses: the noun stayed native while the verb came back through French. English keeps both under one spelling, which is polysemy, not a hidden code."}, {"word": "wake", "claim": "A funeral wake and waking up are the same word.", "verdict": "real", "chain": [["Proto-Germanic", "*wakōną", "to be awake"], ["Old English", "wacian / wacu", "to keep watch / a vigil"], ["English", "wake", "watch kept over the dead; to stop sleeping"]], "pun": "awake", "origin": "True. A wake is the vigil of people who stay awake beside the body until burial.", "note": "The shared meaning is watchfulness, not death.", "ipa": "weɪk", "pipa": "əˈweɪk", "snd": "near", "proc": ["derivation", "semantic-shift"], "ling": "Awake adds the Old English prefix a-. The funeral sense specialised from “watch” to “watch over the dead”."}, {"word": "cell", "claim": "Cell phone, cell network and body cells are one transhumanist word.", "verdict": "part", "chain": [["Latin", "cella", "small room, storeroom"], ["Medieval Latin", "cella", "monk’s room"], ["English (1665)", "cell", "Hooke’s word for cork’s tiny chambers"], ["English (1947)", "cellular", "radio coverage zones"]], "pun": "body cells", "origin": "Every sense comes from Latin cella, a small room. Robert Hooke borrowed it for living tissue, and engineers later used it for the zones a radio network is divided into.", "note": "The roots are shared. Nobody named phones to make a point about bodies.", "ipa": "sɛl", "pipa": "sɛl", "snd": "same", "proc": ["borrowing", "semantic-shift", "polysemy"], "ling": "Each new sense is a metaphor built on “small room”. Linguists call this semantic extension, and it is how technical vocabulary usually grows."}, {"word": "information", "claim": "Information means being lined up “in formation”.", "verdict": "part", "chain": [["Latin", "forma", "shape"], ["Latin", "informare", "to give shape to, to train the mind"], ["Old French", "informacion", "instruction, inquiry"], ["English", "information", "knowledge communicated"]], "pun": "in formation", "origin": "To inform originally meant to give shape to the mind. The word does contain “form”.", "note": "“In formation”, in the military sense of ranks, is a later, separate phrase. The resemblance is real, the hidden meaning is not.", "ipa": "ˌɪnfərˈmeɪʃən", "pipa": "ɪn fɔːrˈmeɪʃən", "snd": "near", "proc": ["borrowing", "reanalysis"], "ling": "The pun moves the word boundary. In- here is a Latin prefix meaning “into”, not the English preposition, and -ation is a Latin suffix."}, {"word": "history", "claim": "History is literally “his story”.", "verdict": "folk", "chain": [["Greek", "historia", "inquiry, knowledge from asking"], ["Latin", "historia", "narrative, account"], ["Old French", "estoire", "story, chronicle"], ["English", "history", "record of past events"]], "pun": "his story", "origin": "From Greek historia, “inquiry”. “Story” is itself a shortened form of history.", "note": "There is no English pronoun inside a Greek word. The pun only works in modern English.", "ipa": "ˈhɪstəri", "pipa": "hɪz ˈstɔːri", "snd": "diff", "proc": ["reanalysis", "aphesis", "folk-etymology"], "ling": "The pun splits his- off as a pronoun, a reanalysis. In fact “story” came from “history” by aphesis, the loss of an unstressed first syllable."}, {"word": "job", "claim": "A job is named after Job, the persecuted one.", "verdict": "folk", "chain": [["Middle English", "gobbe", "lump, piece"], ["English (1550s)", "job", "a piece of work"], ["English", "job", "paid position"]], "pun": "Job (Hebrew Iyov)", "origin": "The English word most likely comes from gobbe, a lump or piece, so a job was a piece of work.", "note": "The biblical name Iyov is unrelated and its meaning is uncertain; “persecuted” is one traditional reading among several.", "ipa": "dʒɑːb", "pipa": "dʒoʊb", "snd": "diff", "proc": ["homography", "semantic-shift"], "ling": "These are homographs, not homophones: job /dʒɑːb/ and the name Job /dʒoʊb/ are spelled alike but pronounced differently."}, {"word": "earn", "claim": "To earn is to fill an urn for your own ashes.", "verdict": "folk", "chain": [["Proto-Germanic", "*aznōną", "to do harvest work"], ["Old English", "earnian", "to gain by labour"], ["English", "earn", "to get in return for work"]], "pun": "urn", "origin": "From Old English earnian, tied to harvest labour.", "note": "Urn is Latin urna. The two words only sound alike in many accents.", "ipa": "ɜːrn", "pipa": "ɜːrn", "snd": "same", "proc": ["homophony", "merger"], "ling": "They became homophones only after the NURSE merger of the 1600s and 1700s, which collapsed the vowels of fern, fir and fur. Scottish English still keeps them apart."}, {"word": "Hollywood", "claim": "Hollywood is “holy wood”, the wood of magic wands.", "verdict": "folk", "chain": [["English", "holly", "evergreen shrub"], ["California (1880s)", "Hollywood", "ranch and town name chosen by Harvey and Daeida Wilcox"]], "pun": "holy wood", "origin": "The Wilcoxes named their ranch Hollywood in the 1880s, possibly after the local toyon shrub, known as California holly.", "note": "Holly does appear in folklore, and modern fiction gives it to wands, but the name was a real-estate choice.", "ipa": "ˈhɑːliwʊd", "pipa": "ˈhoʊli wʊd", "snd": "diff", "proc": ["compounding", "folk-etymology"], "ling": "Holly /ˈhɑːli/ and holy /ˈhoʊli/ have different vowels, so the pun only works on the page. The name is a plain compound, holly plus wood."}, {"word": "television", "claim": "Television is “tell-a-vision”, the way spells reach millions.", "verdict": "folk", "chain": [["Greek", "tēle", "far off"], ["Latin", "visio", "seeing"], ["French (1900)", "télévision", "coined by Constantin Perskyi"], ["English", "television", "seeing at a distance"]], "pun": "tell-a-vision", "origin": "A hybrid coined in 1900: Greek tele, far, plus Latin visio, seeing.", "note": "“Tell-a-vision” is wordplay. The word was built to mean distant sight.", "ipa": "ˈtɛləvɪʒən", "pipa": "tɛl ə ˈvɪʒən", "snd": "near", "proc": ["compounding", "borrowing", "reanalysis"], "ling": "A neoclassical compound that mixes Greek and Latin, which purists objected to at the time. The pun re-segments tele- as the English verb “tell”."}, {"word": "etymology", "claim": "Etymology tracks how words change through his story.", "verdict": "real", "chain": [["Greek", "etymon", "the true sense of a word"], ["Greek", "etymologia", "study of true meanings"], ["Latin", "etymologia", "origin of a word"], ["English", "etymology", "history of a word"]], "pun": "", "origin": "From Greek etymon, “true sense”. Ancient grammarians believed a word’s origin revealed its real meaning.", "note": "That ancient belief is the same instinct behind hidden-meaning wordplay. Modern etymology tests it against records.", "ipa": "ˌɛtəˈmɑːlədʒi", "pipa": "", "snd": "", "proc": ["borrowing", "compounding"], "ling": "Etymon plus -logia. Not to be confused with entomology, the study of insects, from a different Greek root, entomon, “cut into”."}]
+</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div>
+    <h1>Etymology Platform</h1>
+    <p class="sub">Each word in the hidden-meaning reading of English, checked against its recorded history.</p>
+  </div>
+  <div class="tally" id="tally"></div>
+</div></header>
+
+<section class="band main wrap" style="padding-top:24px">
+  <aside class="idx">
+    <label for="q">Search words</label>
+    <input id="q" type="search" placeholder="Try spell, wake, cell">
+    <div class="filters" id="filters" role="group" aria-label="Filter by verdict">
+      <button data-f="all" aria-pressed="true">All</button>
+      <button data-f="real" aria-pressed="false">Real</button>
+      <button data-f="part" aria-pressed="false">Partly true</button>
+      <button data-f="folk" aria-pressed="false">Folk</button>
+    </div>
+    <div class="pf"><label for="pf" style="margin:0">Process</label><select id="pf"></select></div>
+    <ul class="list" id="list"></ul>
+  </aside>
+  <article class="entry" id="entry" aria-live="polite">
+    <div class="ehead"><h2 class="hw" id="hw"></h2><span class="chip" id="vchip"></span></div>
+    <p class="claim" id="claim"></p>
+    <div class="fig"><svg id="fig" role="img" aria-label="Word lineage"></svg></div>
+    <div class="cols">
+      <div><h3>Where it really comes from</h3><p id="origin"></p></div>
+      <div><h3>About the claimed link</h3><p id="note"></p></div>
+    </div>
+    <div class="ling">
+      <div><h3>Sound check</h3><div class="snd" id="snd"></div><div class="sv" id="sv"></div></div>
+      <div><h3>Linguistic processes</h3><div class="tags" id="tags"></div><p id="lingt"></p></div>
+    </div>
+  </article>
+</section>
+
+<section class="band lx" id="linguistics"><div class="wrap">
+  <div>
+    <h2>How linguists test a claimed link</h2>
+    <ol class="tests">
+      <li><b>Attestation</b><span>Each stage must appear in dated written records, in the right order. A link with no documents in between is a guess.</span></li>
+      <li><b>Regular sound change</b><span>Sounds shift in patterns, not one word at a time. Grimm’s law turns Latin p into English f across hundreds of words: pater and father, piscis and fish, pes and foot.</span></li>
+      <li><b>Morpheme boundaries</b><span>The parts must be split the way the source language split them. Information is in- + form + -ation in Latin, not English “in” + “formation”.</span></li>
+      <li><b>A plausible path of meaning</b><span>Changes of meaning must follow known routes such as narrowing, broadening and metaphor, and each step should be attested.</span></li>
+    </ol>
+    <p class="claim">Puns fail these tests because they work on modern spelling and sound, which is the newest and least reliable layer of a word.</p>
+  </div>
+  <div>
+    <h2>Glossary of processes</h2>
+    <div class="scroll"><table class="gl"><thead><tr><th>Process</th><th>What it is</th><th>Words</th></tr></thead><tbody id="gl"></tbody></table></div>
+  </div>
+</div></section>
+
+<section class="band trace"><div class="wrap">
+  <div>
+    <h2>Trace a new word</h2>
+    <p>Type a word and the hidden meaning people claim for it. Claude traces the real lineage and gives a verdict. Save it to add it to this platform for good.</p>
+    <p id="saveinfo"></p>
+  </div>
+  <form id="tf">
+    <label for="tw">Word</label>
+    <div class="row"><input id="tw" required placeholder="e.g. glamour"><button class="btn" id="tbtn" type="submit">Trace it</button></div>
+    <div style="margin-top:10px"><label for="tc">Claimed hidden meaning (optional)</label><input id="tc" placeholder="e.g. glam + our: “our spell”"></div>
+    <div class="status" id="tstat"></div>
+    <div class="row" id="saverow" hidden><button class="btn" type="button" id="sbtn">Save to platform</button><button class="btn ghost" type="button" id="dbtn">Discard</button></div>
+    <details class="manual"><summary>Add an entry by hand</summary>
+      <div class="mgrid">
+        <div><label for="mw">Word</label><input id="mw"></div>
+        <div><label for="mc">Claim</label><input id="mc"></div>
+        <div><label for="mv">Verdict</label><select id="mv"><option value="real">Real</option><option value="part">Partly true</option><option value="folk">Folk etymology</option></select></div>
+        <div><label for="mch">Lineage, one stage per line: language | form | meaning</label><textarea id="mch" rows="4"></textarea></div>
+        <div><label for="mo">Real origin</label><textarea id="mo" rows="2"></textarea></div>
+        <div><label for="mn">Note on the claim</label><textarea id="mn" rows="2"></textarea></div>
+        <div><button class="btn" type="button" id="mbtn">Add entry</button></div>
+      </div>
+    </details>
+  </form>
+</div></section>
+
+<footer class="band"><div class="wrap">IPA is broad General American. Verdicts: <span class="v-real">Real</span> means the recorded history supports the link. <span class="v-part">Partly true</span> means a shared root but no hidden meaning. <span class="v-folk">Folk</span> means a sound-alike or pun with no historical link.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const VN={real:'Real',part:'Partly true',folk:'Folk etymology'};
+const pristine='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+let data=JSON.parse($('data').textContent);
+const P={
+'borrowing':['Borrowing','Taking a word from another language.','French grimoire, Latin cella'],
+'semantic-shift':['Semantic shift','A meaning narrows, broadens or moves by metaphor over time.','deer once meant any animal'],
+'polysemy':['Polysemy','One word carrying several related senses.','spell: to name letters; a charm'],
+'reanalysis':['Reanalysis','Splitting a word at different boundaries than its source did.','a napron became an apron'],
+'aphesis':['Aphesis','Loss of an unstressed first sound or syllable.','history to story, esquire to squire'],
+'homophony':['Homophony','Different words that sound the same.','earn and urn'],
+'homography':['Homography','Words spelled alike that sound or mean different things.','job and Job'],
+'merger':['Sound merger','Two sounds collapse into one in an accent.','fern, fir and fur'],
+'compounding':['Compounding','Joining two words or roots into one.','holly + wood'],
+'derivation':['Derivation','Adding a prefix or suffix to make a new word.','a- + wake'],
+'folk-etymology':['Folk etymology','Explaining or reshaping a word by a familiar-looking one.','asparagus heard as sparrow-grass']};
+const SV={same:['Homophones: they sound the same','v-folk'],near:['Close in sound, not identical','v-part'],diff:['Different sounds: the link works only in spelling','v-real']};
+let pf='all';
+let filter='all',q='',cur=(location.hash.slice(1)||data[0].word).toLowerCase(),draft=null;
+const fig=$('fig');
+
+function tally(){
+  const n=v=>data.filter(d=>d.verdict===v).length;
+  $('tally').innerHTML=`<div><b>${data.length}</b>words</div><div><b class="v-real">${n('real')}</b>real</div><div><b class="v-part">${n('part')}</b>partly true</div><div><b class="v-folk">${n('folk')}</b>folk</div>`;
+}
+function list(){
+  const rows=data.filter(d=>(filter==='all'||d.verdict===filter)&&(pf==='all'||(d.proc||[]).includes(pf))&&(d.word+' '+d.claim+' '+d.pun).toLowerCase().includes(q));
+  $('list').innerHTML=rows.length?rows.map(d=>`<li><button data-w="${esc(d.word.toLowerCase())}" aria-current="${d.word.toLowerCase()===cur}"><span><span class="w">${esc(d.word)}</span><span class="c">${esc(d.pun?'vs. '+d.pun:'word origins')}</span></span><span class="chip v-${esc(d.verdict)}">${esc(VN[d.verdict].split(' ')[0])}</span></button></li>`).join(''):'<li class="empty">No words match. Trace it below.</li>';
+}
+function entry(){
+  const d=draft||data.find(x=>x.word.toLowerCase()===cur)||data[0];
+  $('hw').textContent=d.word;
+  const c=$('vchip');c.textContent=VN[d.verdict]||d.verdict;c.className='chip v-'+d.verdict;
+  $('claim').textContent=d.claim?'Claim: '+d.claim:'';
+  $('origin').textContent=d.origin;$('note').textContent=d.note;
+  $('snd').innerHTML=`<div><b>/${esc(d.ipa||'?')}/</b>${esc(d.word)}</div>`+(d.pun?`<div><b>/${esc(d.pipa||'?')}/</b>${esc(d.pun)}</div>`:'');
+  const sv=SV[d.snd];$('sv').textContent=sv?sv[0]:(d.pun?'':'No claimed sound-alike');$('sv').className='sv '+(sv?sv[1]:'');
+  $('tags').innerHTML=(d.proc||[]).filter(k=>P[k]).map(k=>`<button class="tag" data-p="${k}" title="${esc(P[k][1])}" aria-pressed="${pf===k}">${esc(P[k][0])}</button>`).join('');
+  $('lingt').textContent=d.ling||'';
+  draw();
+}
+function draw(){
+  const d=draft||data.find(x=>x.word.toLowerCase()===cur)||data[0];
+  const W=fig.clientWidth,H=fig.clientHeight;if(!W)return;
+  const ch=d.chain||[],n=ch.length,narrow=W<520;
+  const vc={real:'var(--real)',part:'var(--part)',folk:'var(--folk)'}[d.verdict];
+  let s='';
+  const top=40,bot=d.pun?110:40,mx=narrow?24:40;
+  if(narrow){
+    const step=(H-top-bot)/Math.max(n-1,1),x=mx+8;
+    s+=`<line class="draw" style="--len:${H}" x1="${x}" y1="${top}" x2="${x}" y2="${top+step*(n-1)}" stroke="var(--real)" stroke-width="4"/>`;
+    ch.forEach((c,i)=>{const y=top+step*i;s+=`<circle cx="${x}" cy="${y}" r="9" fill="var(--panel)" stroke="var(--real)" stroke-width="4"/><text x="${x+22}" y="${y-6}" font-size="13" fill="var(--mute)">${esc(c[0])}</text><text x="${x+22}" y="${y+14}" font-size="18" font-family="Spectral,serif" font-weight="600" fill="var(--ink)">${esc(c[1])}</text>`});
+  }else{
+    const step=(W-mx*2)/Math.max(n-1,1),y=(H-bot+top)/2;
+    s+=`<line class="draw" style="--len:${W}" x1="${mx}" y1="${y}" x2="${mx+step*(n-1)}" y2="${y}" stroke="var(--real)" stroke-width="5"/>`;
+    ch.forEach((c,i)=>{const x=mx+step*i,a=i===0?'start':i===n-1?'end':'middle',up=i===n-1||i%2===0;
+      s+=`<circle cx="${x}" cy="${y}" r="11" fill="var(--panel)" stroke="var(--real)" stroke-width="5"/>`;
+      const ty=up?y-58:y+34;
+      s+=`<text x="${x}" y="${ty}" text-anchor="${a}" font-size="13" fill="var(--mute)">${esc(c[0])}</text><text x="${x}" y="${ty+24}" text-anchor="${a}" font-size="${i===n-1?24:20}" font-family="Spectral,serif" font-weight="600" fill="var(--ink)">${esc(c[1])}</text><text x="${x}" y="${ty+42}" text-anchor="${a}" font-size="13" fill="var(--mute)">${esc(short(c[2],step))}</text>`;});
+  }
+  if(d.pun){
+    const ex=narrow?mx+8:W-mx,ey=narrow?top+((H-top-bot)):(H-bot+top)/2,py=H-34,px=narrow?mx+8:W*0.55;
+    s+=`<path d="M${ex} ${ey} C ${ex} ${py-10}, ${px+40} ${py}, ${px} ${py}" fill="none" stroke="${vc}" stroke-width="3" stroke-dasharray="7 6"/>`;
+    s+=`<rect x="${px-6}" y="${py-14}" width="12" height="12" transform="rotate(45 ${px} ${py-8})" fill="${vc}"/>`;
+    const stamp=VN[d.verdict].toLowerCase();
+    s+=`<text x="${narrow?px+20:px-18}" y="${py-2}" text-anchor="${narrow?'start':'end'}" font-size="17" font-family="Spectral,serif" font-style="italic" fill="${vc}">claimed link: “${esc(d.pun)}” · ${esc(stamp)}</text>`;
+  }
+  fig.innerHTML=s;
+}
+function short(t,w){t=String(t||'');const max=Math.max(14,Math.floor(w/7.2));return t.length>max?t.slice(0,max-1)+'…':t}
+const ro=new ResizeObserver(draw);ro.observe(fig);
+
+function glossary(){
+  $('pf').innerHTML='<option value="all">All processes</option>'+Object.keys(P).map(k=>`<option value="${k}"${pf===k?' selected':''}>${P[k][0]}</option>`).join('');
+  $('gl').innerHTML=Object.keys(P).map(k=>{const n=data.filter(d=>(d.proc||[]).includes(k)).length;return `<tr><td><button data-p="${k}">${P[k][0]}</button></td><td>${P[k][1]} <span class="ex">e.g. ${P[k][2]}</span></td><td>${n}</td></tr>`}).join('');
+}
+function setPf(k){pf=pf===k?'all':k;filter='all';for(const x of $('filters').children)x.setAttribute('aria-pressed',x.dataset.f==='all');glossary();list();entry();$('pf').scrollIntoView({behavior:'smooth',block:'center'})}
+function render(){tally();glossary();list();entry()}
+$('list').addEventListener('click',e=>{const b=e.target.closest('button[data-w]');if(!b)return;cur=b.dataset.w;draft=null;$('saverow').hidden=true;history.replaceState(null,'','#'+cur.replace(/[^a-z0-9-]/g,''));list();entry()});
+$('filters').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.f;for(const x of $('filters').children)x.setAttribute('aria-pressed',x===b);list()});
+$('pf').addEventListener('change',e=>{pf=e.target.value;list();entry()});
+$('tags').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)setPf(b.dataset.p)});
+$('gl').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)setPf(b.dataset.p)});
+$('q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();list()});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1).toLowerCase();if(data.some(d=>d.word.toLowerCase()===h)){cur=h;draft=null;list();entry()}});
+
+let sample=null,art=null;
+window.claude?.use?.('sample').then(s=>{sample=s;if(!s){$('tbtn').disabled=true;$('tstat').textContent='Tracing with Claude is not available in this view. Add an entry by hand below.'}});
+window.claude?.use?.('artifact').then(a=>{art=a;$('saveinfo').textContent=a?'Saved words are kept in the page for everyone who opens it.':'Saving is not available in this view, so new words last only until you reload.'});
+if(!window.claude){$('tbtn').disabled=true;$('tstat').textContent='Tracing with Claude is not available here. Add an entry by hand below.';$('saveinfo').textContent='Saving is not available here, so new words last only until you reload.'}
+
+function clean(o){
+  const v=['real','part','folk'].includes(o.verdict)?o.verdict:'part';
+  return {word:String(o.word||'').slice(0,40),claim:String(o.claim||'').slice(0,240),verdict:v,
+    chain:(Array.isArray(o.chain)?o.chain:[]).slice(0,6).map(c=>[String(c[0]||''),String(c[1]||''),String(c[2]||'')].map(x=>x.slice(0,70))),
+    pun:String(o.pun||'').slice(0,40),origin:String(o.origin||'').slice(0,600),note:String(o.note||'').slice(0,600),
+    ipa:String(o.ipa||'').replace(/^\/|\/$/g,'').slice(0,40),pipa:String(o.pipa||'').replace(/^\/|\/$/g,'').slice(0,40),snd:['same','near','diff'].includes(o.snd)?o.snd:'',
+    proc:(Array.isArray(o.proc)?o.proc:[]).filter(k=>P[k]).slice(0,4),ling:String(o.ling||'').slice(0,500)};
+}
+$('tf').addEventListener('submit',async e=>{
+  e.preventDefault();if(!sample)return;
+  const w=$('tw').value.trim(),c=$('tc').value.trim();if(!w)return;
+  $('tbtn').disabled=true;$('tstat').textContent='Tracing “'+w+'”…';
+  try{
+    const r=await sample.json(`You are a careful etymologist. Trace the English word "${w}". Claimed hidden meaning from wordplay (may be empty): "${c}". Use only well-attested etymology (as in the OED or Etymonline); say "uncertain" where it is. Return JSON only: {"word":string,"claim":string (restate the claim in one sentence, or the most common popular claim if none given),"verdict":"real"|"part"|"folk" (real = recorded history supports the claimed link; part = shared root but no hidden meaning; folk = sound-alike with no historical link),"chain":[[language, form, short meaning]] (2 to 5 stages, oldest first, ending with the English word),"pun":string (the claimed look-alike word or phrase, 1 to 4 words),"origin":string (2 sentences, plain English),"note":string (1 to 2 sentences on the claimed link),"ipa":string (General American IPA of the word, no slashes),"pipa":string (IPA of the pun, or ""),"snd":"same"|"near"|"diff"|"" (how the word and pun sound compared),"proc":[1 to 4 of: ${Object.keys(P).join(', ')}],"ling":string (1 to 2 sentences naming the linguistic process at work)}`,{modelTier:'default'});
+    draft=clean(r);if(!draft.word||!draft.chain.length)throw {message:'empty answer'};
+    $('tstat').textContent='Traced. Review it above, then save or discard.';$('saverow').hidden=!art;
+    if(!art)$('tstat').textContent='Traced. Shown above until you reload; saving is unavailable here.';
+    entry();$('entry').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(err){$('tstat').textContent=err&&err.code==='rate_limited'?'Too many requests. Wait a minute and try again.':err&&err.code==='not_granted'?'Claude access was not granted.':'Could not trace that word. Try again or add it by hand.'}
+  finally{$('tbtn').disabled=!sample}
+});
+async function save(d){
+  data=data.filter(x=>x.word.toLowerCase()!==d.word.toLowerCase());data.push(d);cur=d.word.toLowerCase();draft=null;render();
+  if(!art){$('tstat').textContent='Added for this visit only.';return}
+  $('tstat').textContent='Saving…';
+  try{await art.publish(pristine.replace(/<script id="data" type="application\/json">[\s\S]*?<\/script>/,()=>'<script id="data" type="application/json">\n'+JSON.stringify(data).replace(/</g,'\\u003c')+'\n<\/script>'))}
+  catch(err){$('tstat').textContent=err&&err.code==='conflict'?'Someone else saved at the same time. The page reloaded; try again.':'Could not save: you may only have view access.'}
+}
+$('sbtn').addEventListener('click',()=>{if(draft){$('saverow').hidden=true;save(draft);$('tw').value='';$('tc').value=''}});
+$('dbtn').addEventListener('click',()=>{draft=null;$('saverow').hidden=true;$('tstat').textContent='Discarded.';entry()});
+$('mbtn').addEventListener('click',()=>{
+  const w=$('mw').value.trim();if(!w){$('mw').focus();return}
+  const chain=$('mch').value.split('\n').map(l=>l.split('|').map(s=>s.trim())).filter(c=>c[1]);
+  save(clean({word:w,claim:$('mc').value,verdict:$('mv').value,chain:chain.length?chain:[['English',w,'']],pun:'',origin:$('mo').value,note:$('mn').value}));
+  for(const id of ['mw','mc','mch','mo','mn'])$(id).value='';
+});
+render();
+}
+</script>
+</body>
+</html>
