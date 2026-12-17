@@ -12,7 +12,7 @@ The page also explains how linguists test a claimed link and has a glossary of p
 
 ## Running it
 
-Open `index.html` in a browser. It has no build step or dependencies beyond Google Fonts.
+The page lives in `public/etymology/`, so Vite copies it unchanged into the build and the site serves it at `/etymology`. It has no build step of its own and no dependencies beyond Google Fonts; you can also open `index.html` directly in a browser.
 
 When hosted as a Claude artifact, two extra features turn on: tracing a new word with Claude, and saving new words into the page. Outside Claude, entries can still be added by hand for the current visit.
 

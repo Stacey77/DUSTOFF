@@ -12,6 +12,11 @@
   status = 200
 
 [[redirects]]
+  from = "/etymology"
+  to = "/etymology/index.html"
+  status = 200
+
+[[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
